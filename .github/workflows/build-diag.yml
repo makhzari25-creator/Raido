@@ -1,0 +1,29 @@
+name: Build RAIDO diag tool
+
+on:
+  push:
+    branches: ['diag/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: |
+          ./gradlew -p diag assembleDebug --stacktrace
+          mkdir -p dist && cp diag/app/build/outputs/apk/debug/app-debug.apk dist/RAIDO-diag.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RAIDO-diag
+          path: dist/RAIDO-diag.apk
+          if-no-files-found: error
