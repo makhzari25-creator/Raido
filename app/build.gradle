@@ -10,7 +10,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode 156
-        versionName "3.2.11"
+        versionName "3.2.11-fix1"
     }
     def ksPath = System.getenv("RAIDO_KEYSTORE_PATH")
     def hasReleaseKey = ksPath != null && file(ksPath).exists()

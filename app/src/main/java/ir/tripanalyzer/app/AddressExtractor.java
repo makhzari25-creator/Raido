@@ -36,6 +36,8 @@ public final class AddressExtractor {
         if (JUNK.matcher(s).matches()) return true;
         if (s.contains("تومان") || s.contains("قبول") || s.contains("مشاهده")) return true;
         if (s.contains("انگشت") || s.contains("زوم") || s.contains("نقشه باز")) return true;
+        // متن‌های غیرآدرس در صفحهٔ اسنپ 5.21
+        if (s.contains("خاموش کردن") || s.contains("فیلترشکن")) return true;
         return false;
     }
 
