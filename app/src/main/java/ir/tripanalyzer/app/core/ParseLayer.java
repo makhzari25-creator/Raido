@@ -6,6 +6,7 @@ import org.json.JSONObject;
 
 import ir.tripanalyzer.app.AddressExtractor;
 import ir.tripanalyzer.app.NotificationParser;
+import ir.tripanalyzer.app.SnappCardParser;
 import ir.tripanalyzer.app.SnappLegParser;
 import ir.tripanalyzer.app.Store;
 
@@ -32,7 +33,7 @@ public final class ParseLayer {
     public NotificationParser.Parsed parseMerged(String rawText) {
         NotificationParser.Parsed baseParse = NotificationParser.INSTANCE.parse(rawText);
         SnappLegParser.TripShape shape = SnappLegParser.INSTANCE.analyze(rawText);
-        return SnappLegParser.mergeShape(baseParse, shape);
+        return SnappCardParser.apply(rawText, SnappLegParser.mergeShape(baseParse, shape));
     }
 
     public SnappLegParser.Legs extractLegs(String rawText) {

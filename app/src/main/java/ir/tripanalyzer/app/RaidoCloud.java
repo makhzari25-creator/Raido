@@ -82,11 +82,13 @@ final class RaidoCloud {
             @Override public void run() {
                 try {
                     if (!LicenseStore.INSTANCE.isPremium(ctx)) return;
-                    HttpURLConnection c = (HttpURLConnection) new URL(BASE + "geocode").openConnection();
+                    boolean direct = !BuildConfig.NESHAN_KEY.isEmpty();
+                    HttpURLConnection c = (HttpURLConnection) new URL(
+                            direct ? "https://api.neshan.org/" : BASE + "geocode").openConnection();
                     c.setConnectTimeout(3000);
                     c.setReadTimeout(3000);
                     c.setRequestMethod("OPTIONS");
-                    c.setRequestProperty("apikey", APIKEY);
+                    if (!direct) c.setRequestProperty("apikey", APIKEY);
                     c.getResponseCode();
                     InputStream is = c.getErrorStream() != null ? c.getErrorStream() : c.getInputStream();
                     if (is != null) { byte[] b = new byte[512]; while (is.read(b) > 0) { } is.close(); }
