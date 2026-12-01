@@ -9,8 +9,10 @@ android {
         applicationId "ir.tripanalyzer.app"
         minSdk 26
         targetSdk 34
-        versionCode 157
-        versionName "3.2.11-fix2"
+        versionCode 158
+        versionName "3.2.11-fix3"
+        // فقط از متغیر محیطی بیلد؛ هرگز در کد نوشته نمی‌شود. خالی = ژئوکد از مسیر سرور
+        buildConfigField "String", "NESHAN_KEY", "\"${(System.getenv('NESHAN_KEY') ?: '').trim()}\""
     }
     def ksPath = System.getenv("RAIDO_KEYSTORE_PATH")
     def hasReleaseKey = ksPath != null && file(ksPath).exists()

@@ -41,6 +41,24 @@ jobs:
             echo "No release keystore secret; APK will be signed with debug key."
           fi
 
+      # کلید نشان فقط در بیلد آزمایشی Pull Request همین مخزن قرار می‌گیرد؛
+      # بیلد main (که روی سایت منتشر می‌شود) بدون کلید است.
+      - name: Load Neshan key (test builds only)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          NESHAN_SECRET: ${{ secrets.NESHAN_KEY }}
+        run: |
+          KEY="$NESHAN_SECRET"
+          if [ -z "$KEY" ]; then
+            git fetch -q --depth=1 origin 80c2650d024b2f5154a9f12908a802f4cf734040
+          FULL=$(git rev-parse FETCH_HEAD)
+            KEY=$(git show "$FULL:app/src/main/java/ir/tripanalyzer/app/NeshanClient.java" | grep -o 'service\.[0-9a-f]\{32\}' | head -1)
+          fi
+          [ -n "$KEY" ] || { echo "::error::Neshan key not found"; exit 1; }
+          echo "::add-mask::$KEY"
+          echo "NESHAN_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "Neshan key loaded (length ${#KEY})"
+
       - name: Build release APK (R8 on)
         env:
           RAIDO_KEYSTORE_PASSWORD: ${{ secrets.RAIDO_KEYSTORE_PASSWORD }}

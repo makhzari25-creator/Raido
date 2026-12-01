@@ -159,8 +159,59 @@ public final class NeshanClient {
                 : new GeocodeResult(true, false, 0, null, null, null, "شبکه/اتصال به سرور برقرار نشد", endpoint);
     }
 
+    private static final String DIRECT_URL = "https://api.neshan.org/v4/geocoding?address=";
+    private static final String DIRECT_ENDPOINT = "neshan-direct";
+
+    /** اگر کلید داخل بیلد باشد مستقیم از نشان؛ وگرنه (یا اگر نشان کلید را رد کرد) مسیر سرور. */
+    private java.util.List<GeocodeResult> networkBatch(final Context ctx, java.util.List<String> addrs) {
+        if (BuildConfig.NESHAN_KEY.isEmpty()) return serverBatch(ctx, addrs);
+        java.util.List<java.util.concurrent.Future<GeocodeResult>> futures = new java.util.ArrayList<>();
+        for (final String a : addrs) {
+            futures.add(POOL.submit(new java.util.concurrent.Callable<GeocodeResult>() {
+                @Override public GeocodeResult call() { return direct(ctx, a); }
+            }));
+        }
+        java.util.List<GeocodeResult> out = new java.util.ArrayList<>();
+        for (java.util.concurrent.Future<GeocodeResult> f : futures) out.add(await(f));
+        // خطای سریع HTTP (کلید/سهمیه) → یک بار از مسیر سرور
+        for (int i = 0; i < out.size(); i++) {
+            GeocodeResult r = out.get(i);
+            if (!r.ok && r.httpCode >= 400) {
+                java.util.List<GeocodeResult> s = serverBatch(ctx, java.util.Collections.singletonList(addrs.get(i)));
+                if (!s.isEmpty() && s.get(0) != null) out.set(i, s.get(0));
+            }
+        }
+        return out;
+    }
+
+    private GeocodeResult direct(Context ctx, String address) {
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection)
+                    new java.net.URL(DIRECT_URL + java.net.URLEncoder.encode(address, "UTF-8")).openConnection();
+            c.setConnectTimeout(2000);
+            c.setReadTimeout(3000);
+            c.setRequestProperty("Api-Key", BuildConfig.NESHAN_KEY);
+            int code = c.getResponseCode();
+            java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            if (is != null) {
+                byte[] buf = new byte[2048];
+                int len;
+                while ((len = is.read(buf)) > 0) bo.write(buf, 0, len);
+                is.close(); // بدون disconnect تا اتصال برای درخواست بعدی گرم بماند
+            }
+            if (code != 200) {
+                return new GeocodeResult(true, false, code, null, null, null, "نشان: HTTP " + code, DIRECT_ENDPOINT);
+            }
+            return parseItem(ctx, address, new JSONObject(bo.toString("UTF-8")), DIRECT_ENDPOINT);
+        } catch (Throwable t) {
+            return new GeocodeResult(true, false, 0, null, null, null,
+                    "اتصال مستقیم به نشان برقرار نشد", DIRECT_ENDPOINT);
+        }
+    }
+
     /** یک درخواست شبکه برای یک یا چند آدرس؛ اگر سرور قدیمی بود تک‌تک. */
-    private java.util.List<GeocodeResult> networkBatch(Context ctx, java.util.List<String> addrs) {
+    private java.util.List<GeocodeResult> serverBatch(Context ctx, java.util.List<String> addrs) {
         final String endpoint = "raido-cloud/geocode";
         java.util.List<GeocodeResult> out = new java.util.ArrayList<>();
         String token = LicenseStore.INSTANCE.getToken(ctx);
